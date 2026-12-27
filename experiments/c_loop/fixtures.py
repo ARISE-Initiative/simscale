@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 
-def hang(scene, body, handle, peg_center):
+def hang(scene, body, handle, peg_center, contact_params=None):
     """Planar proxy release; peg_center uses mesh-local XZ coordinates."""
     metrics = {"hang_ok": False, "finite": False}
     try:
@@ -76,12 +76,16 @@ def hang(scene, body, handle, peg_center):
         def numbers(values):
             return " ".join(map(str, values))
 
+        contact_attrs = {"friction": ".8 .005 .0001"}
+        if contact_params is not None:
+            contact_attrs = dict(contact_params)
+
         def box(parent, name, position, size):
             ET.SubElement(
                 parent, "geom", name=name, type="box",
                 pos=numbers(position), size=numbers(size),
                 density="0", contype="1", conaffinity="1",
-                friction=".8 .005 .0001",
+                **contact_attrs,
             )
 
         middle = float(vertices[:, 1].mean())
@@ -114,7 +118,7 @@ def hang(scene, body, handle, peg_center):
             pos=numbers((center[0], middle, height)),
             quat=".7071067811865476 .7071067811865476 0 0",
             size=numbers((.006, span)), contype="1", conaffinity="1",
-            friction=".8 .005 .0001",
+            **contact_attrs,
         )
         for index, end in enumerate((-span, span)):
             box(world, "hang_support_" + str(index),
